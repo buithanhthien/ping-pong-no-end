@@ -10,8 +10,9 @@ import {
     BOT_PADDLE_TOP_Y,
     BOT_PADDLE_BOTTOM_Y,
     COLORS,
-} from "./config.js?v=pong-1";
-import { drawEffects } from "./effects.js?v=pong-1";
+    formatTime,
+} from "./config.js?v=pong-2";
+import { drawEffects } from "./effects.js?v=pong-2";
 
 const FONT_FAMILY = "system-ui, -apple-system, sans-serif";
 
@@ -80,27 +81,30 @@ function drawCourt(ctx) {
 }
 
 function drawHud(ctx, state) {
+    const timeText = formatTime(state.elapsedMs);
+    const bestText = formatTime(state.bestTimeMs);
+
     ctx.save();
 
-    // Subtle oversized rally watermark in lower half center
+    // Subtle oversized survival timer watermark in lower half center
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.globalAlpha = 0.16;
     ctx.fillStyle = COLORS.hudWatermark;
-    ctx.font = `bold 64px ${FONT_FAMILY}`;
-    ctx.fillText(String(state.rally), GAME_WIDTH / 2, GAME_HEIGHT / 2 + 78);
+    ctx.font = `bold 52px ${FONT_FAMILY}`;
+    ctx.fillText(timeText, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 78);
 
-    // Crisp compact Rally / Best labels just below the bot area
+    // Crisp compact Time / Best labels just below the bot area
     ctx.globalAlpha = 0.85;
     ctx.fillStyle = COLORS.hudText;
     ctx.font = `bold 13px ${FONT_FAMILY}`;
     ctx.textBaseline = "alphabetic";
 
     ctx.textAlign = "left";
-    ctx.fillText("Rally: " + state.rally, 14, BOT_PADDLE_BOTTOM_Y + 24);
+    ctx.fillText("Time: " + timeText, 14, BOT_PADDLE_BOTTOM_Y + 24);
 
     ctx.textAlign = "right";
-    ctx.fillText("Best: " + state.highScore, GAME_WIDTH - 14, BOT_PADDLE_BOTTOM_Y + 24);
+    ctx.fillText("Best: " + bestText, GAME_WIDTH - 14, BOT_PADDLE_BOTTOM_Y + 24);
 
     ctx.restore();
 }
@@ -169,7 +173,7 @@ function drawPillButton(ctx, label, centerY, width = 148, height = 36) {
 }
 
 function drawOverlay(ctx, state) {
-    const { gameState, rally, highScore, isNewBest } = state;
+    const { gameState, elapsedMs, bestTimeMs, isNewBest } = state;
     if (gameState === "playing") {
         return;
     }
@@ -231,7 +235,7 @@ function drawOverlay(ctx, state) {
 
         ctx.fillStyle = COLORS.textDark;
         ctx.font = `bold 15px ${FONT_FAMILY}`;
-        ctx.fillText("RALLY: " + rally + "  •  BEST: " + highScore, centerX, cy + 74);
+        ctx.fillText("TIME: " + formatTime(elapsedMs) + "  •  BEST: " + formatTime(bestTimeMs), centerX, cy + 74);
 
         let buttonY = cy + 122;
         if (isNewBest) {

@@ -1,8 +1,8 @@
-import { HIGH_SCORE_KEY, MUTED_KEY } from "./config.js?v=pong-1";
+import { BEST_TIME_KEY, MUTED_KEY } from "./config.js?v=pong-2";
 
-export function loadHighScore() {
+export function loadBestTimeMs() {
     try {
-        const raw = localStorage.getItem(HIGH_SCORE_KEY);
+        const raw = localStorage.getItem(BEST_TIME_KEY);
         if (raw === null) {
             return 0;
         }
@@ -16,9 +16,9 @@ export function loadHighScore() {
     }
 }
 
-export function saveHighScore(value) {
+export function saveBestTimeMs(value) {
     try {
-        localStorage.setItem(HIGH_SCORE_KEY, String(value));
+        localStorage.setItem(BEST_TIME_KEY, String(Math.max(0, Math.floor(value))));
     } catch {
         // Ignore storage errors (e.g. restricted in-app browsers)
     }

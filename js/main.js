@@ -11,16 +11,16 @@ import {
     MAX_DELTA,
     TAP_MAX_DIST,
     TAP_MAX_TIME,
-} from "./config.js?v=pong-1";
-import { loadHighScore, saveHighScore, loadMuted, saveMuted } from "./storage.js?v=pong-1";
-import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-1";
+} from "./config.js?v=pong-2";
+import { loadBestTimeMs, saveBestTimeMs, loadMuted, saveMuted } from "./storage.js?v=pong-2";
+import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-2";
 import {
     createEffectsState,
     clearEffects,
     spawnWallFlash,
     spawnPaddleImpact,
     updateEffects,
-} from "./effects.js?v=pong-1";
+} from "./effects.js?v=pong-2";
 import {
     initAudio,
     unlockAudio,
@@ -30,8 +30,8 @@ import {
     playBotHit,
     playPlayerHit,
     playMiss,
-} from "./audio.js?v=pong-1";
-import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-1";
+} from "./audio.js?v=pong-2";
+import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-2";
 
 const stage = document.querySelector(".game-stage");
 const canvas = document.getElementById("myCanvas");
@@ -41,7 +41,7 @@ const replayBtn = document.getElementById("replay-btn");
 const soundBtn = document.getElementById("sound-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
 
-const initialHighScore = loadHighScore();
+const initialBestTimeMs = loadBestTimeMs();
 initAudio(loadMuted());
 
 const state = {
@@ -50,15 +50,16 @@ const state = {
     botX: (GAME_WIDTH - BOT_PADDLE_WIDTH) / 2,
     leftPressed: false,
     rightPressed: false,
-    rally: 0,
-    highScore: initialHighScore,
-    bestAtRoundStart: initialHighScore,
+    elapsedMs: 0,
+    bestTimeMs: initialBestTimeMs,
+    bestAtRoundStart: initialBestTimeMs,
     isNewBest: false,
     gameState: "start",
     pausedFromState: "playing",
 };
 
 const effects = createEffectsState();
+let lastSavedBestSec = Math.floor(initialBestTimeMs / 1000);
 let lastTime = 0;
 let accumulator = 0;
 let activePointerId = null;
@@ -144,12 +145,21 @@ function fitCanvasToStage() {
     syncCanvasResolution(canvas);
 }
 
-function updateHighScore() {
-    if (state.rally > state.highScore) {
-        state.highScore = state.rally;
-        saveHighScore(state.highScore);
+function updateBestTime(forceSave = false) {
+    const currentMs = Math.floor(state.elapsedMs);
+    if (currentMs > state.bestTimeMs) {
+        state.bestTimeMs = currentMs;
+        const currentSec = Math.floor(currentMs / 1000);
+        if (forceSave || currentSec > lastSavedBestSec) {
+            saveBestTimeMs(state.bestTimeMs);
+            lastSavedBestSec = currentSec;
+        }
+    } else if (forceSave && state.bestTimeMs > state.bestAtRoundStart) {
+        saveBestTimeMs(state.bestTimeMs);
+        lastSavedBestSec = Math.floor(state.bestTimeMs / 1000);
     }
-    if (state.rally > state.bestAtRoundStart && state.rally > 0) {
+
+    if (currentMs > state.bestAtRoundStart && currentMs > 0) {
         state.isNewBest = true;
     }
 }
@@ -209,9 +219,10 @@ function placeBallOnPlayerPaddle() {
 }
 
 function resetGame(nextState = "serving") {
-    state.rally = 0;
+    state.elapsedMs = 0;
     state.isNewBest = false;
-    state.bestAtRoundStart = state.highScore;
+    state.bestAtRoundStart = state.bestTimeMs;
+    lastSavedBestSec = Math.floor(state.bestTimeMs / 1000);
     state.playerX = (GAME_WIDTH - PADDLE_WIDTH) / 2;
     state.botX = (GAME_WIDTH - BOT_PADDLE_WIDTH) / 2;
     clearEffects(effects);
@@ -563,9 +574,8 @@ function processEvents(events) {
         } else if (ev.type === "player_hit") {
             spawnPaddleImpact(effects, ev.x, ev.y, state.playerX, true);
             playPlayerHit(ev.hitRatio);
-            updateHighScore();
         } else if (ev.type === "miss") {
-            updateHighScore();
+            updateBestTime(true);
             clearPressedKeys();
             clearPointerState(true);
             playMiss();
@@ -585,6 +595,9 @@ function update() {
     if (state.gameState !== "playing") {
         return;
     }
+
+    state.elapsedMs += FIXED_STEP;
+    updateBestTime(false);
 
     const events = updatePlayingStep(state);
     if (events.length > 0) {

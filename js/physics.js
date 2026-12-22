@@ -9,7 +9,7 @@ import {
     PLAYER_PADDLE_TOP_Y,
     BOT_PADDLE_WIDTH,
     BOT_PADDLE_BOTTOM_Y,
-} from "./config.js?v=pong-1";
+} from "./config.js?v=pong-2";
 
 export function updatePlayerPaddleByKeys(state) {
     if (state.rightPressed) {
@@ -91,13 +91,11 @@ export function updatePlayingStep(state) {
             ball.dy = -BALL_SPEED * Math.cos(bounceAngle);
             bouncedOnPlayer = true;
 
-            state.rally += 1;
             events.push({
                 type: "player_hit",
                 x: ball.x,
                 y: PLAYER_PADDLE_TOP_Y,
                 hitRatio,
-                rally: state.rally,
             });
         }
     }

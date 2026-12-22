@@ -23,8 +23,15 @@ export const MAX_DELTA = 50;
 export const TAP_MAX_DIST = 10;
 export const TAP_MAX_TIME = 350;
 
-export const HIGH_SCORE_KEY = "ping_pong_best_rally_v1";
+export const BEST_TIME_KEY = "ping_pong_best_time_ms_v1";
 export const MUTED_KEY = "ping_pong_muted_v1";
+
+export function formatTime(ms) {
+    const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+}
 
 export const COLORS = {
     pageBg: "#e5e7eb",

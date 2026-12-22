@@ -1,6 +1,6 @@
 # Ping Pong
 
-Trò chơi bóng bàn tối giản (Minimalist Light) chế độ tập đánh qua lại (rally) vô tận với **Slide Bot "tường sống"** không bao giờ đỡ hụt, xây dựng bằng HTML5 Canvas, Web Audio API tự tổng hợp âm thanh và JavaScript ES Modules thuần.
+Trò chơi bóng bàn tối giản (Minimalist Light) chế độ sinh tồn vô tận với **Slide Bot "tường sống"** không bao giờ đỡ hụt, xây dựng bằng HTML5 Canvas, Web Audio API tự tổng hợp âm thanh và JavaScript ES Modules thuần.
 
 ## Điều khiển
 
@@ -14,10 +14,10 @@ Trò chơi bóng bàn tối giản (Minimalist Light) chế độ tập đánh q
 
 ## Lối chơi
 
-- Mỗi lần **bạn** đỡ trúng bóng thành công, chỉ số `Rally` tăng `+1`.
+- Điểm số tính bằng **thời gian sinh tồn (`Time`)** theo định dạng `mm:ss`, tự động dừng khi `Pause` hoặc chuyển tab và kết thúc khi bạn đỡ hụt.
 - Slide Bot phía trên luôn bám bóng 100% và đỡ lại ổn định.
 - Đỡ bóng ở giữa thanh để trả thẳng; chạm gần mép trái/phải để bẻ góc lên tới `±60°` với tổng tốc độ bóng giữ nguyên cố định.
-- Kỷ lục `Best` được lưu tự động bằng `localStorage`.
+- Kỷ lục thời gian `Best` được lưu tự động bằng `localStorage` (`ping_pong_best_time_ms_v1`).
 
 ## Chạy cục bộ
 
