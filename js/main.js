@@ -11,16 +11,16 @@ import {
     MAX_DELTA,
     TAP_MAX_DIST,
     TAP_MAX_TIME,
-} from "./config.js?v=pong-4";
-import { loadBestTimeMs, saveBestTimeMs, loadMuted, saveMuted } from "./storage.js?v=pong-4";
-import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-4";
+} from "./config.js?v=pong-5";
+import { loadBestTimeMs, saveBestTimeMs, loadMuted, saveMuted } from "./storage.js?v=pong-5";
+import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-5";
 import {
     createEffectsState,
     clearEffects,
     spawnWallFlash,
     spawnPaddleImpact,
     updateEffects,
-} from "./effects.js?v=pong-4";
+} from "./effects.js?v=pong-5";
 import {
     initAudio,
     unlockAudio,
@@ -30,13 +30,12 @@ import {
     playBotHit,
     playPlayerHit,
     playMiss,
-} from "./audio.js?v=pong-4";
-import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-4";
+} from "./audio.js?v=pong-5";
+import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-5";
 
 const stage = document.querySelector(".game-stage");
 const canvas = document.getElementById("myCanvas");
 const ctx = canvas.getContext("2d");
-const replayBtn = document.getElementById("replay-btn");
 const soundBtn = document.getElementById("sound-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
 
@@ -176,7 +175,6 @@ function clearPointerState(releaseCapture = false) {
 }
 
 function syncControlsUI() {
-    replayBtn.disabled = state.gameState === "start";
     syncSoundUI();
     syncFullscreenUI();
 }
@@ -437,12 +435,6 @@ function handleFullscreenChange() {
 function handleResize() {
     fitCanvasToStage();
 }
-
-replayBtn.addEventListener("click", (e) => {
-    unlockAudio();
-    resetGame("serving");
-    e.currentTarget.blur();
-});
 
 soundBtn.addEventListener("click", (e) => {
     unlockAudio();

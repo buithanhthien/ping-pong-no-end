@@ -54,7 +54,7 @@ canvas {
 .game-controls {
     flex: 0 0 auto;
     width: 100%;
-    max-width: 516px;
+    max-width: 264px;
     display: flex;
     justify-content: center;
     align-items: center;

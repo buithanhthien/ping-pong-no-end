@@ -8,7 +8,7 @@ Trò chơi bóng bàn tối giản (Minimalist) chế độ sinh tồn vô tận
 - `Space` / `Enter` / chạm ngắn: Bắt đầu chơi, giao bóng hoặc chơi lại
 - `M` (hoặc nút `Sound` / `Muted`): Bật / tắt âm thanh Web Audio
 - `F` (hoặc nút `Full` / `Exit`): Bật / tắt toàn màn hình (trên trình duyệt hỗ trợ Fullscreen API)
-- `R` (hoặc nút `Replay`): Chơi lại từ đầu
+- `R`: Chơi lại từ đầu (hoặc bấm `PLAY AGAIN` khi kết thúc lượt)
 
 ## Lối chơi
 

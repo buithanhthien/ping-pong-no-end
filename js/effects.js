@@ -4,7 +4,7 @@ import {
     PLAYER_PADDLE_TOP_Y,
     BOT_PADDLE_BOTTOM_Y,
     COLORS,
-} from "./config.js?v=pong-4";
+} from "./config.js?v=pong-5";
 
 const MAX_PARTICLES = 100;
 

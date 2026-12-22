@@ -4,7 +4,7 @@ Ping Pong uses vanilla HTML5 Canvas, CSS, and native ES Modules with zero build 
 
 ## File Structure
 
-- `index.html` — Full-screen viewport meta tags (`viewport-fit=cover`, `theme-color`), Open Graph tags (`ping-pong-no-end`), SVG favicon, `.game-stage`, `<canvas>` (`400×480`), 3 control buttons (`Replay`, `Sound`, `Full`), module entry.
+- `index.html` — Full-screen viewport meta tags (`viewport-fit=cover`, `theme-color`), Open Graph tags (`ping-pong-no-end`), SVG favicon, `.game-stage`, `<canvas>` (`400×480`), 2 control buttons (`Sound`, `Full`), module entry.
 - `style.css` — Minimalist Light full-viewport layout (`100dvh`, `overflow: hidden`, `#e5e7eb` / `#f8fafc`), safe-area padding, `.game-stage`, single-row control bar, touch restrictions.
 - `js/config.js` — Pure constants (`400×480` logical `5:6` court, ball/player/bot paddle metrics, fixed `BALL_SPEED`, `FIXED_STEP`, `MAX_DELTA`, tap thresholds, storage keys including `ping_pong_best_time_ms_v1`, `formatTime()`, light `COLORS`).
 - `js/storage.js` — `localStorage` helpers (`loadBestTimeMs`, `saveBestTimeMs`, `loadMuted`, `saveMuted`) wrapped in `try/catch`.
@@ -18,5 +18,5 @@ Ping Pong uses vanilla HTML5 Canvas, CSS, and native ES Modules with zero build 
 
 - **Logical vs DPR Coordinates**: All physics and drawing operate in fixed `400×480` (`5:6`) units. `fitCanvasToStage()` sizes the canvas CSS box to the largest `5:6` fit inside `.game-stage`, `syncCanvasResolution()` scales the backing store by `min(devicePixelRatio, 3)`, and `renderFrame()` applies `ctx.setTransform(canvas.width / GAME_WIDTH, 0, 0, canvas.height / GAME_HEIGHT, 0, 0)` each frame.
 - **No Circular Imports**: `config.js` ← `storage.js` / `physics.js` / `effects.js` ← `renderer.js` ← `main.js`; `audio.js` standalone ← `main.js`.
-- **Relative Paths & Cache-Busting**: All asset URLs and ES module `import` statements start with `./` and share a single query tag (`?v=pong-4`) so GitHub Pages subpaths (`/ping-pong-no-end/`) and browser module caches stay consistent.
+- **Relative Paths & Cache-Busting**: All asset URLs and ES module `import` statements start with `./` and share a single query tag (`?v=pong-5`) so GitHub Pages subpaths (`/ping-pong-no-end/`) and browser module caches stay consistent.
 - **Local Development**: Serve over HTTP (e.g. VS Code Live Server or `python -m http.server 8000`); do not open `index.html` via `file://`.

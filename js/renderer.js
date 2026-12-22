@@ -11,8 +11,8 @@ import {
     BOT_PADDLE_BOTTOM_Y,
     COLORS,
     formatTime,
-} from "./config.js?v=pong-4";
-import { drawEffects } from "./effects.js?v=pong-4";
+} from "./config.js?v=pong-5";
+import { drawEffects } from "./effects.js?v=pong-5";
 
 const FONT_FAMILY = "system-ui, -apple-system, sans-serif";
 const MONO_FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
