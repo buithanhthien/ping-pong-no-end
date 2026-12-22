@@ -1,5 +1,6 @@
 import {
     GAME_WIDTH,
+    GAME_HEIGHT,
     BALL_RADIUS,
     PADDLE_WIDTH,
     PADDLE_TOP_Y,
@@ -10,17 +11,41 @@ import {
     MAX_DELTA,
     TAP_MAX_DIST,
     TAP_MAX_TIME,
-} from "./config.js?v=step4-1";
-import { loadHighScore, saveHighScore } from "./storage.js?v=step4-1";
-import { createBricks, updatePaddleByKeys, updatePlayingStep } from "./physics.js?v=step4-1";
-import { syncCanvasResolution, renderFrame } from "./renderer.js?v=step4-1";
+} from "./config.js?v=step5-1";
+import { loadHighScore, saveHighScore, loadMuted, saveMuted } from "./storage.js?v=step5-1";
+import { createBricks, updatePaddleByKeys, updatePlayingStep } from "./physics.js?v=step5-1";
+import {
+    createEffectsState,
+    clearEffects,
+    spawnWallFlash,
+    spawnPaddleFlash,
+    spawnBrickEffects,
+    updateEffects,
+} from "./effects.js?v=step5-1";
+import {
+    initAudio,
+    unlockAudio,
+    isMuted,
+    toggleMute,
+    playWall,
+    playPaddle,
+    playBrick,
+    playLoseLife,
+    playGameOver,
+    playWin,
+} from "./audio.js?v=step5-1";
+import { syncCanvasResolution, renderFrame } from "./renderer.js?v=step5-1";
 
+const stage = document.querySelector(".game-stage");
 const canvas = document.getElementById("myCanvas");
 const ctx = canvas.getContext("2d");
 const pauseBtn = document.getElementById("pause-btn");
 const replayBtn = document.getElementById("replay-btn");
+const soundBtn = document.getElementById("sound-btn");
+const fullscreenBtn = document.getElementById("fullscreen-btn");
 
 const initialHighScore = loadHighScore();
+initAudio(loadMuted());
 
 const state = {
     ball: { x: 0, y: 0, dx: INITIAL_DX, dy: INITIAL_DY },
@@ -37,10 +62,92 @@ const state = {
     pausedFromState: "playing",
 };
 
+const effects = createEffectsState();
+let brickCombo = 0;
 let lastTime = 0;
 let accumulator = 0;
 let activePointerId = null;
 let pointerDown = null;
+let lastFullscreenExitTime = 0;
+
+function isFullscreenSupported() {
+    return Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+}
+
+function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function syncFullscreenUI() {
+    if (!isFullscreenSupported()) {
+        fullscreenBtn.hidden = true;
+        return;
+    }
+    fullscreenBtn.hidden = false;
+    const isFull = Boolean(getFullscreenElement());
+    fullscreenBtn.textContent = isFull ? "Exit" : "Full";
+    fullscreenBtn.setAttribute("aria-label", isFull ? "Exit fullscreen (F)" : "Enter fullscreen (F)");
+}
+
+function toggleFullscreen() {
+    if (!isFullscreenSupported()) {
+        return;
+    }
+    try {
+        if (getFullscreenElement()) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) {
+                const res = exit.call(document);
+                if (res && typeof res.catch === "function") {
+                    res.catch(() => {});
+                }
+            }
+        } else {
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (req) {
+                const res = req.call(el);
+                if (res && typeof res.catch === "function") {
+                    res.catch(() => {});
+                }
+            }
+        }
+    } catch {
+        // Ignore fullscreen errors on restricted environments
+    }
+}
+
+function syncSoundUI() {
+    const muted = isMuted();
+    soundBtn.textContent = muted ? "Muted" : "Sound";
+    soundBtn.setAttribute("aria-label", muted ? "Unmute sound (M)" : "Mute sound (M)");
+}
+
+function handleToggleMute() {
+    const muted = toggleMute();
+    saveMuted(muted);
+    syncSoundUI();
+}
+
+function fitCanvasToStage() {
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+        return;
+    }
+
+    const aspect = GAME_WIDTH / GAME_HEIGHT;
+    let displayWidth = rect.width;
+    let displayHeight = displayWidth / aspect;
+
+    if (displayHeight > rect.height) {
+        displayHeight = rect.height;
+        displayWidth = displayHeight * aspect;
+    }
+
+    canvas.style.width = `${Math.floor(displayWidth)}px`;
+    canvas.style.height = `${Math.floor(displayHeight)}px`;
+    syncCanvasResolution(canvas);
+}
 
 function updateHighScore() {
     if (state.score > state.highScore) {
@@ -89,6 +196,8 @@ function syncControlsUI() {
     }
 
     replayBtn.disabled = gs === "start";
+    syncSoundUI();
+    syncFullscreenUI();
 }
 
 function setGameState(nextState) {
@@ -111,6 +220,8 @@ function resetGame(nextState = "serving") {
     state.bestAtRoundStart = state.highScore;
     state.bricks = createBricks();
     state.paddleX = (GAME_WIDTH - PADDLE_WIDTH) / 2;
+    brickCombo = 0;
+    clearEffects(effects);
     clearPressedKeys();
     clearPointerState(true);
     placeBallOnPaddle();
@@ -188,6 +299,8 @@ function movePaddleToClientX(clientX) {
 }
 
 function handlePointerDown(e) {
+    unlockAudio();
+
     if (e.pointerType === "mouse") {
         if (e.button !== 0 || activePointerId !== null) {
             return;
@@ -301,6 +414,8 @@ function keyUpHandler(e) {
 }
 
 function keyDownHandler(e) {
+    unlockAudio();
+
     if (e.repeat) {
         return;
     }
@@ -338,8 +453,26 @@ function keyDownHandler(e) {
         return;
     }
 
-    if (key === "p" || key === "P" || key === "Escape") {
+    if (key === "p" || key === "P") {
         togglePause();
+        return;
+    }
+
+    if (key === "Escape") {
+        if (performance.now() - lastFullscreenExitTime < 250) {
+            return;
+        }
+        togglePause();
+        return;
+    }
+
+    if (key === "m" || key === "M") {
+        handleToggleMute();
+        return;
+    }
+
+    if (key === "f" || key === "F") {
+        toggleFullscreen();
         return;
     }
 
@@ -371,17 +504,39 @@ function handleWindowBlur() {
     }
 }
 
+function handleFullscreenChange() {
+    if (!getFullscreenElement()) {
+        lastFullscreenExitTime = performance.now();
+    }
+    syncFullscreenUI();
+    fitCanvasToStage();
+}
+
 function handleResize() {
-    syncCanvasResolution(canvas);
+    fitCanvasToStage();
 }
 
 pauseBtn.addEventListener("click", (e) => {
+    unlockAudio();
     togglePause();
     e.currentTarget.blur();
 });
 
 replayBtn.addEventListener("click", (e) => {
+    unlockAudio();
     resetGame("serving");
+    e.currentTarget.blur();
+});
+
+soundBtn.addEventListener("click", (e) => {
+    unlockAudio();
+    handleToggleMute();
+    e.currentTarget.blur();
+});
+
+fullscreenBtn.addEventListener("click", (e) => {
+    unlockAudio();
+    toggleFullscreen();
     e.currentTarget.blur();
 });
 
@@ -392,13 +547,56 @@ canvas.addEventListener("pointercancel", handlePointerCancel, false);
 document.addEventListener("keyup", keyUpHandler, false);
 document.addEventListener("keydown", keyDownHandler, false);
 document.addEventListener("visibilitychange", handleVisibilityChange, false);
+document.addEventListener("fullscreenchange", handleFullscreenChange, false);
+document.addEventListener("webkitfullscreenchange", handleFullscreenChange, false);
 window.addEventListener("blur", handleWindowBlur, false);
 window.addEventListener("resize", handleResize, false);
 window.addEventListener("orientationchange", handleResize, false);
 
 if (typeof ResizeObserver !== "undefined") {
     const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(canvas);
+    resizeObserver.observe(stage);
+}
+
+function processEvents(events) {
+    for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
+        if (ev.type === "wall") {
+            spawnWallFlash(effects, ev.x, ev.y);
+            playWall();
+        } else if (ev.type === "paddle") {
+            brickCombo = 0;
+            spawnPaddleFlash(effects, ev.x, ev.y, state.paddleX);
+            playPaddle(ev.hitRatio);
+        } else if (ev.type === "brick") {
+            spawnBrickEffects(effects, ev.brickX, ev.brickY, ev.row);
+            playBrick(brickCombo);
+            brickCombo++;
+            updateHighScore();
+        } else if (ev.type === "win") {
+            brickCombo = 0;
+            updateHighScore();
+            clearPressedKeys();
+            clearPointerState(true);
+            playWin();
+            setGameState("win");
+        } else if (ev.type === "gameover") {
+            brickCombo = 0;
+            updateHighScore();
+            clearPressedKeys();
+            clearPointerState(true);
+            playGameOver();
+            setGameState("gameover");
+        } else if (ev.type === "life_lost") {
+            brickCombo = 0;
+            clearPressedKeys();
+            clearPointerState(true);
+            playLoseLife();
+            state.paddleX = (GAME_WIDTH - PADDLE_WIDTH) / 2;
+            placeBallOnPaddle();
+            setGameState("serving");
+        }
+    }
 }
 
 function update() {
@@ -413,37 +611,22 @@ function update() {
         return;
     }
 
-    const result = updatePlayingStep(state);
-
-    if (result === "brick_hit") {
-        updateHighScore();
-    } else if (result === "win") {
-        updateHighScore();
-        clearPressedKeys();
-        clearPointerState(true);
-        setGameState("win");
-    } else if (result === "gameover") {
-        updateHighScore();
-        clearPressedKeys();
-        clearPointerState(true);
-        setGameState("gameover");
-    } else if (result === "life_lost") {
-        clearPressedKeys();
-        clearPointerState(true);
-        state.paddleX = (GAME_WIDTH - PADDLE_WIDTH) / 2;
-        placeBallOnPaddle();
-        setGameState("serving");
+    const events = updatePlayingStep(state);
+    if (events.length > 0) {
+        processEvents(events);
     }
 }
 
 function gameLoop(timestamp) {
-    if (state.gameState === "playing" || state.gameState === "serving") {
-        if (lastTime === 0) {
-            lastTime = timestamp;
-        }
-
-        const deltaTime = Math.min(timestamp - lastTime, MAX_DELTA);
+    if (lastTime === 0) {
         lastTime = timestamp;
+    }
+
+    const deltaTime = Math.min(Math.max(0, timestamp - lastTime), MAX_DELTA);
+    lastTime = timestamp;
+
+    const gs = state.gameState;
+    if (gs === "playing" || gs === "serving") {
         accumulator += deltaTime;
 
         while (accumulator >= FIXED_STEP) {
@@ -456,13 +639,16 @@ function gameLoop(timestamp) {
         }
     } else {
         accumulator = 0;
-        lastTime = timestamp;
     }
 
-    renderFrame(ctx, canvas, state);
+    if (state.gameState === "playing" || state.gameState === "win" || state.gameState === "gameover") {
+        updateEffects(effects, deltaTime / 1000);
+    }
+
+    renderFrame(ctx, canvas, state, effects);
     requestAnimationFrame(gameLoop);
 }
 
-syncCanvasResolution(canvas);
 resetGame("start");
+fitCanvasToStage();
 requestAnimationFrame(gameLoop);

@@ -15,7 +15,7 @@ import {
     BRICK_OFFSET_LEFT,
     BRICK_OFFSET_TOP,
     TOTAL_BRICKS,
-} from "./config.js?v=step4-1";
+} from "./config.js?v=step5-1";
 
 export function createBricks() {
     const bricks = [];
@@ -24,7 +24,7 @@ export function createBricks() {
         for (let r = 0; r < BRICK_ROW_COUNT; ++r) {
             const brickX = (c * (BRICK_WIDTH + BRICK_PADDING)) + BRICK_OFFSET_LEFT;
             const brickY = (r * (BRICK_HEIGHT + BRICK_PADDING)) + BRICK_OFFSET_TOP;
-            bricks[c][r] = { x: brickX, y: brickY, status: 1 };
+            bricks[c][r] = { x: brickX, y: brickY, row: r, status: 1 };
         }
     }
     return bricks;
@@ -44,7 +44,7 @@ export function updatePaddleByKeys(state) {
     }
 }
 
-function resolveBrickCollision(state) {
+function resolveBrickCollision(state, events) {
     const { ball, bricks } = state;
     let hit = null;
 
@@ -68,7 +68,7 @@ function resolveBrickCollision(state) {
     }
 
     if (!hit) {
-        return "none";
+        return;
     }
 
     const { b, closestX, closestY, diffX, diffY, distSq } = hit;
@@ -116,10 +116,26 @@ function resolveBrickCollision(state) {
     b.status = 0;
     state.score++;
 
-    return state.score === TOTAL_BRICKS ? "win" : "brick_hit";
+    events.push({
+        type: "brick",
+        x: closestX,
+        y: closestY,
+        row: b.row,
+        brickX: b.x,
+        brickY: b.y,
+    });
+
+    if (state.score === TOTAL_BRICKS) {
+        events.push({
+            type: "win",
+            x: ball.x,
+            y: ball.y,
+        });
+    }
 }
 
 export function updatePlayingStep(state) {
+    const events = [];
     const { ball } = state;
 
     // 1. Di chuyển thanh đỡ theo bàn phím
@@ -135,13 +151,16 @@ export function updatePlayingStep(state) {
     if (ball.x < BALL_RADIUS) {
         ball.x = BALL_RADIUS;
         ball.dx = Math.abs(ball.dx);
+        events.push({ type: "wall", x: 0, y: ball.y });
     } else if (ball.x > GAME_WIDTH - BALL_RADIUS) {
         ball.x = GAME_WIDTH - BALL_RADIUS;
         ball.dx = -Math.abs(ball.dx);
+        events.push({ type: "wall", x: GAME_WIDTH, y: ball.y });
     }
     if (ball.y < BALL_RADIUS) {
         ball.y = BALL_RADIUS;
         ball.dy = Math.abs(ball.dy);
+        events.push({ type: "wall", x: ball.x, y: 0 });
     }
 
     // 4. Va chạm bóng – thanh đỡ và kiểm tra đáy canvas
@@ -162,14 +181,27 @@ export function updatePlayingStep(state) {
             ball.dx = BALL_SPEED * Math.sin(bounceAngle);
             ball.dy = -BALL_SPEED * Math.cos(bounceAngle);
             bouncedOnPaddle = true;
+
+            events.push({
+                type: "paddle",
+                x: closestX,
+                y: PADDLE_TOP_Y,
+                hitRatio,
+            });
         }
     }
 
     if (!bouncedOnPaddle && ball.y > GAME_HEIGHT - BALL_RADIUS) {
         state.lives--;
-        return state.lives <= 0 ? "gameover" : "life_lost";
+        events.push({
+            type: state.lives <= 0 ? "gameover" : "life_lost",
+            x: ball.x,
+            y: GAME_HEIGHT - BALL_RADIUS,
+        });
+        return events;
     }
 
     // 5. Va chạm bóng – gạch
-    return resolveBrickCollision(state);
+    resolveBrickCollision(state, events);
+    return events;
 }

@@ -29,15 +29,35 @@ export const TAP_MAX_DIST = 10;
 export const TAP_MAX_TIME = 350;
 
 export const HIGH_SCORE_KEY = "brick_break_high_score_v1";
+export const MUTED_KEY = "brick_break_muted_v1";
 
 export const COLORS = {
-    primary: "#0095DD",
-    canvasBg: "#eee",
-    scrim: "rgba(238, 238, 238, 0.72)",
-    cardBg: "rgba(255, 255, 255, 0.96)",
-    textDark: "#333",
-    textMuted: "#666",
-    white: "#ffffff",
-    badgeNewBest: "#ff8c00",
-    servingHint: "rgba(0, 149, 221, 0.9)",
+    pageBg: "#090e1a",
+    canvasBg: "#0f172a",
+    wallBorder: "#334155",
+    wallGlow: "#38bdf8",
+    brickRows: [
+        { base: "#f43f5e", highlight: "#fda4af", edge: "#be123c" },
+        { base: "#f59e0b", highlight: "#fde68a", edge: "#b45309" },
+        { base: "#22d3ee", highlight: "#a5f3fc", edge: "#0e7490" },
+    ],
+    ballCore: "#f8fafc",
+    ballGlowInner: "rgba(56, 189, 248, 0.55)",
+    ballGlowOuter: "rgba(56, 189, 248, 0)",
+    paddle: "#38bdf8",
+    paddleHighlight: "#e0f2fe",
+    paddleEdge: "#0284c7",
+    hudText: "#e2e8f0",
+    hudMuted: "#94a3b8",
+    bestAccent: "#fbbf24",
+    scrim: "rgba(9, 14, 26, 0.72)",
+    cardBg: "#111c33",
+    cardBorder: "#38bdf8",
+    btnBg: "#38bdf8",
+    btnText: "#082f49",
+    textLight: "#e2e8f0",
+    textMuted: "#94a3b8",
+    badgeNewBest: "#fbbf24",
+    badgeNewBestText: "#082f49",
+    servingHint: "rgba(224, 242, 254, 0.92)",
 };

@@ -1,4 +1,4 @@
-import { HIGH_SCORE_KEY } from "./config.js?v=step4-1";
+import { HIGH_SCORE_KEY, MUTED_KEY } from "./config.js?v=step5-1";
 
 export function loadHighScore() {
     try {
@@ -19,6 +19,22 @@ export function loadHighScore() {
 export function saveHighScore(value) {
     try {
         localStorage.setItem(HIGH_SCORE_KEY, String(value));
+    } catch {
+        // Ignore storage errors (e.g. restricted in-app browsers)
+    }
+}
+
+export function loadMuted() {
+    try {
+        return localStorage.getItem(MUTED_KEY) === "1";
+    } catch {
+        return false;
+    }
+}
+
+export function saveMuted(value) {
+    try {
+        localStorage.setItem(MUTED_KEY, value ? "1" : "0");
     } catch {
         // Ignore storage errors (e.g. restricted in-app browsers)
     }

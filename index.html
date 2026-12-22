@@ -3,23 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#090e1a">
     <title>Brick Break</title>
     <meta name="description" content="Classic Brick Break arcade game built with HTML5 Canvas and vanilla JavaScript.">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Brick Break">
     <meta property="og:description" content="Classic Brick Break arcade game built with HTML5 Canvas and vanilla JavaScript.">
     <meta property="og:url" content="https://buithanhthien.github.io/brick-break/">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='10' rx='2' fill='%230095DD'/%3E%3Ccircle cx='16' cy='23' r='5' fill='%230095DD'/%3E%3C/svg%3E">
-    <link rel="stylesheet" href="./style.css?v=step4-1">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f172a'/%3E%3Crect x='4' y='6' width='24' height='8' rx='2' fill='%23f43f5e'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%2338bdf8'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./style.css?v=step5-1">
 </head>
 <body>
     <main class="game-shell">
-        <canvas id="myCanvas" width="480" height="320"></canvas>
+        <div class="game-stage">
+            <canvas id="myCanvas" width="480" height="320"></canvas>
+        </div>
         <div class="game-controls">
             <button id="pause-btn" type="button">Pause</button>
             <button id="replay-btn" type="button">Replay</button>
+            <button id="sound-btn" type="button">Sound</button>
+            <button id="fullscreen-btn" type="button">Full</button>
         </div>
     </main>
-    <script type="module" src="./js/main.js?v=step4-1"></script>
+    <script type="module" src="./js/main.js?v=step5-1"></script>
 </body>
 </html>
