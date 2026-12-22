@@ -56,6 +56,4 @@ export const COLORS = {
     btnText: "#f8fafc",
     textDark: "#0f172a",
     textMuted: "#475569",
-    badgeNewBest: "#d97706",
-    badgeNewBestText: "#ffffff",
 };

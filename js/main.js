@@ -11,16 +11,16 @@ import {
     MAX_DELTA,
     TAP_MAX_DIST,
     TAP_MAX_TIME,
-} from "./config.js?v=pong-3";
-import { loadBestTimeMs, saveBestTimeMs, loadMuted, saveMuted } from "./storage.js?v=pong-3";
-import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-3";
+} from "./config.js?v=pong-4";
+import { loadBestTimeMs, saveBestTimeMs, loadMuted, saveMuted } from "./storage.js?v=pong-4";
+import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-4";
 import {
     createEffectsState,
     clearEffects,
     spawnWallFlash,
     spawnPaddleImpact,
     updateEffects,
-} from "./effects.js?v=pong-3";
+} from "./effects.js?v=pong-4";
 import {
     initAudio,
     unlockAudio,
@@ -30,8 +30,8 @@ import {
     playBotHit,
     playPlayerHit,
     playMiss,
-} from "./audio.js?v=pong-3";
-import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-3";
+} from "./audio.js?v=pong-4";
+import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-4";
 
 const stage = document.querySelector(".game-stage");
 const canvas = document.getElementById("myCanvas");
@@ -51,13 +51,11 @@ const state = {
     rightPressed: false,
     elapsedMs: 0,
     bestTimeMs: initialBestTimeMs,
-    bestAtRoundStart: initialBestTimeMs,
-    isNewBest: false,
     gameState: "start",
 };
 
 const effects = createEffectsState();
-let lastSavedBestSec = Math.floor(initialBestTimeMs / 1000);
+let lastSavedBestMs = initialBestTimeMs;
 let lastTime = 0;
 let accumulator = 0;
 let activePointerId = null;
@@ -146,18 +144,15 @@ function updateBestTime(forceSave = false) {
     const currentMs = Math.floor(state.elapsedMs);
     if (currentMs > state.bestTimeMs) {
         state.bestTimeMs = currentMs;
-        const currentSec = Math.floor(currentMs / 1000);
-        if (forceSave || currentSec > lastSavedBestSec) {
-            saveBestTimeMs(state.bestTimeMs);
-            lastSavedBestSec = currentSec;
-        }
-    } else if (forceSave && state.bestTimeMs > state.bestAtRoundStart) {
-        saveBestTimeMs(state.bestTimeMs);
-        lastSavedBestSec = Math.floor(state.bestTimeMs / 1000);
     }
 
-    if (currentMs > state.bestAtRoundStart && currentMs > 0) {
-        state.isNewBest = true;
+    if (state.bestTimeMs > lastSavedBestMs) {
+        const bestSec = Math.floor(state.bestTimeMs / 1000);
+        const savedSec = Math.floor(lastSavedBestMs / 1000);
+        if (forceSave || bestSec > savedSec) {
+            saveBestTimeMs(state.bestTimeMs);
+            lastSavedBestMs = state.bestTimeMs;
+        }
     }
 }
 
@@ -201,9 +196,6 @@ function placeBallOnPlayerPaddle() {
 
 function resetGame(nextState = "serving") {
     state.elapsedMs = 0;
-    state.isNewBest = false;
-    state.bestAtRoundStart = state.bestTimeMs;
-    lastSavedBestSec = Math.floor(state.bestTimeMs / 1000);
     state.playerX = (GAME_WIDTH - PADDLE_WIDTH) / 2;
     state.botX = (GAME_WIDTH - BOT_PADDLE_WIDTH) / 2;
     clearEffects(effects);

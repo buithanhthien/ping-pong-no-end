@@ -9,7 +9,7 @@ import {
     PLAYER_PADDLE_TOP_Y,
     BOT_PADDLE_WIDTH,
     BOT_PADDLE_BOTTOM_Y,
-} from "./config.js?v=pong-3";
+} from "./config.js?v=pong-4";
 
 export function updatePlayerPaddleByKeys(state) {
     if (state.rightPressed) {

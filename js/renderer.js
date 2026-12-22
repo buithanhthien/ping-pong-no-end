@@ -11,8 +11,8 @@ import {
     BOT_PADDLE_BOTTOM_Y,
     COLORS,
     formatTime,
-} from "./config.js?v=pong-3";
-import { drawEffects } from "./effects.js?v=pong-3";
+} from "./config.js?v=pong-4";
+import { drawEffects } from "./effects.js?v=pong-4";
 
 const FONT_FAMILY = "system-ui, -apple-system, sans-serif";
 const MONO_FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
@@ -170,7 +170,7 @@ function drawPillButton(ctx, label, centerY, width = 148, height = 36) {
 }
 
 function drawOverlay(ctx, state) {
-    const { gameState, elapsedMs, bestTimeMs, isNewBest } = state;
+    const { gameState, elapsedMs, bestTimeMs } = state;
     if (gameState === "playing" || gameState === "serving") {
         return;
     }
@@ -193,30 +193,13 @@ function drawOverlay(ctx, state) {
 
         drawPillButton(ctx, "PLAY", cy + 98, 134, 36);
     } else if (gameState === "gameover") {
-        const cardHeight = isNewBest ? 190 : 164;
-        const { cy } = drawCard(ctx, 276, cardHeight);
+        const { cy } = drawCard(ctx, 256, 128);
 
         ctx.fillStyle = COLORS.textDark;
-        ctx.font = `bold 26px ${FONT_FAMILY}`;
-        ctx.fillText("GAME OVER", centerX, cy + 38);
+        ctx.font = `bold 20px ${MONO_FONT}`;
+        ctx.fillText(formatTime(elapsedMs) + "  •  " + formatTime(bestTimeMs), centerX, cy + 40);
 
-        ctx.fillStyle = COLORS.textDark;
-        ctx.font = `bold 16px ${MONO_FONT}`;
-        ctx.fillText(formatTime(elapsedMs) + "  •  " + formatTime(bestTimeMs), centerX, cy + 74);
-
-        let buttonY = cy + 124;
-        if (isNewBest) {
-            ctx.fillStyle = COLORS.badgeNewBest;
-            traceRoundedRect(ctx, centerX - 50, cy + 94, 100, 22, 11);
-            ctx.fill();
-
-            ctx.fillStyle = COLORS.badgeNewBestText;
-            ctx.font = `bold 11px ${FONT_FAMILY}`;
-            ctx.fillText("NEW BEST!", centerX, cy + 105);
-            buttonY = cy + 146;
-        }
-
-        drawPillButton(ctx, "PLAY AGAIN", buttonY, 148, 36);
+        drawPillButton(ctx, "PLAY AGAIN", cy + 88, 148, 36);
     }
 
     ctx.restore();
