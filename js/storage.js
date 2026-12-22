@@ -1,4 +1,4 @@
-import { BEST_TIME_KEY, MUTED_KEY } from "./config.js?v=pong-2";
+import { BEST_TIME_KEY, MUTED_KEY } from "./config.js?v=pong-3";
 
 export function loadBestTimeMs() {
     try {

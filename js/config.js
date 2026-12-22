@@ -44,7 +44,7 @@ export const COLORS = {
     botHighlight: "#94a3b8",
     ball: "#0f172a",
     ballHighlight: "#ffffff",
-    hudText: "#334155",
+    hudText: "#64748b",
     hudWatermark: "#0f172a",
     fxRing: "#64748b",
     fxParticleDark: "#0f172a",
@@ -58,5 +58,4 @@ export const COLORS = {
     textMuted: "#475569",
     badgeNewBest: "#d97706",
     badgeNewBestText: "#ffffff",
-    servingHint: "rgba(51, 65, 85, 0.88)",
 };

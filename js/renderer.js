@@ -11,10 +11,11 @@ import {
     BOT_PADDLE_BOTTOM_Y,
     COLORS,
     formatTime,
-} from "./config.js?v=pong-2";
-import { drawEffects } from "./effects.js?v=pong-2";
+} from "./config.js?v=pong-3";
+import { drawEffects } from "./effects.js?v=pong-3";
 
 const FONT_FAMILY = "system-ui, -apple-system, sans-serif";
+const MONO_FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
 export function syncCanvasResolution(canvas) {
     const rect = canvas.getBoundingClientRect();
@@ -91,20 +92,16 @@ function drawHud(ctx, state) {
     ctx.textBaseline = "middle";
     ctx.globalAlpha = 0.16;
     ctx.fillStyle = COLORS.hudWatermark;
-    ctx.font = `bold 52px ${FONT_FAMILY}`;
+    ctx.font = `bold 52px ${MONO_FONT}`;
     ctx.fillText(timeText, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 78);
 
-    // Crisp compact Time / Best labels just below the bot area
+    // Minimalist best time only in top-right corner
     ctx.globalAlpha = 0.85;
     ctx.fillStyle = COLORS.hudText;
-    ctx.font = `bold 13px ${FONT_FAMILY}`;
+    ctx.font = `bold 13px ${MONO_FONT}`;
     ctx.textBaseline = "alphabetic";
-
-    ctx.textAlign = "left";
-    ctx.fillText("Time: " + timeText, 14, BOT_PADDLE_BOTTOM_Y + 24);
-
     ctx.textAlign = "right";
-    ctx.fillText("Best: " + bestText, GAME_WIDTH - 14, BOT_PADDLE_BOTTOM_Y + 24);
+    ctx.fillText(bestText, GAME_WIDTH - 14, BOT_PADDLE_BOTTOM_Y + 24);
 
     ctx.restore();
 }
@@ -174,7 +171,7 @@ function drawPillButton(ctx, label, centerY, width = 148, height = 36) {
 
 function drawOverlay(ctx, state) {
     const { gameState, elapsedMs, bestTimeMs, isNewBest } = state;
-    if (gameState === "playing") {
+    if (gameState === "playing" || gameState === "serving") {
         return;
     }
 
@@ -182,62 +179,32 @@ function drawOverlay(ctx, state) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    if (gameState === "serving") {
-        ctx.font = `bold 13px ${FONT_FAMILY}`;
-        ctx.fillStyle = COLORS.servingHint;
-        ctx.fillText("Press SPACE / Tap to Serve", GAME_WIDTH / 2, PLAYER_PADDLE_TOP_Y - 38);
-        ctx.restore();
-        return;
-    }
-
     ctx.fillStyle = COLORS.scrim;
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     const centerX = GAME_WIDTH / 2;
 
     if (gameState === "start") {
-        const { cy } = drawCard(ctx, 368, 192);
+        const { cy } = drawCard(ctx, 280, 142);
 
         ctx.fillStyle = COLORS.textDark;
         ctx.font = `bold 30px ${FONT_FAMILY}`;
-        ctx.fillText("PING PONG", centerX, cy + 42);
+        ctx.fillText("PING PONG", centerX, cy + 44);
 
-        drawPillButton(ctx, "PLAY", cy + 92, 134, 36);
-
-        ctx.fillStyle = COLORS.textDark;
-        ctx.font = `13px ${FONT_FAMILY}`;
-        ctx.fillText("Press SPACE or Tap to Play", centerX, cy + 134);
-
-        ctx.fillStyle = COLORS.textMuted;
-        ctx.font = `10.5px ${FONT_FAMILY}`;
-        ctx.fillText("Arrows / Mouse / Touch • P: Pause • M: Mute • F: Full • R: Replay", centerX, cy + 164);
-    } else if (gameState === "paused") {
-        const { cy } = drawCard(ctx, 292, 144);
-
-        ctx.fillStyle = COLORS.textDark;
-        ctx.font = `bold 26px ${FONT_FAMILY}`;
-        ctx.fillText("PAUSED", centerX, cy + 40);
-
-        ctx.fillStyle = COLORS.textDark;
-        ctx.font = `13px ${FONT_FAMILY}`;
-        ctx.fillText("Press SPACE / P / Tap to Resume", centerX, cy + 82);
-
-        ctx.fillStyle = COLORS.textMuted;
-        ctx.font = `12px ${FONT_FAMILY}`;
-        ctx.fillText("Press R to Replay", centerX, cy + 110);
+        drawPillButton(ctx, "PLAY", cy + 98, 134, 36);
     } else if (gameState === "gameover") {
-        const cardHeight = isNewBest ? 210 : 186;
-        const { cy } = drawCard(ctx, 304, cardHeight);
+        const cardHeight = isNewBest ? 190 : 164;
+        const { cy } = drawCard(ctx, 276, cardHeight);
 
         ctx.fillStyle = COLORS.textDark;
         ctx.font = `bold 26px ${FONT_FAMILY}`;
         ctx.fillText("GAME OVER", centerX, cy + 38);
 
         ctx.fillStyle = COLORS.textDark;
-        ctx.font = `bold 15px ${FONT_FAMILY}`;
-        ctx.fillText("TIME: " + formatTime(elapsedMs) + "  •  BEST: " + formatTime(bestTimeMs), centerX, cy + 74);
+        ctx.font = `bold 16px ${MONO_FONT}`;
+        ctx.fillText(formatTime(elapsedMs) + "  •  " + formatTime(bestTimeMs), centerX, cy + 74);
 
-        let buttonY = cy + 122;
+        let buttonY = cy + 124;
         if (isNewBest) {
             ctx.fillStyle = COLORS.badgeNewBest;
             traceRoundedRect(ctx, centerX - 50, cy + 94, 100, 22, 11);
@@ -246,14 +213,10 @@ function drawOverlay(ctx, state) {
             ctx.fillStyle = COLORS.badgeNewBestText;
             ctx.font = `bold 11px ${FONT_FAMILY}`;
             ctx.fillText("NEW BEST!", centerX, cy + 105);
-            buttonY = cy + 144;
+            buttonY = cy + 146;
         }
 
         drawPillButton(ctx, "PLAY AGAIN", buttonY, 148, 36);
-
-        ctx.fillStyle = COLORS.textMuted;
-        ctx.font = `12px ${FONT_FAMILY}`;
-        ctx.fillText("Press SPACE / R / Tap", centerX, buttonY + 34);
     }
 
     ctx.restore();

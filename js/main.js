@@ -11,16 +11,16 @@ import {
     MAX_DELTA,
     TAP_MAX_DIST,
     TAP_MAX_TIME,
-} from "./config.js?v=pong-2";
-import { loadBestTimeMs, saveBestTimeMs, loadMuted, saveMuted } from "./storage.js?v=pong-2";
-import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-2";
+} from "./config.js?v=pong-3";
+import { loadBestTimeMs, saveBestTimeMs, loadMuted, saveMuted } from "./storage.js?v=pong-3";
+import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-3";
 import {
     createEffectsState,
     clearEffects,
     spawnWallFlash,
     spawnPaddleImpact,
     updateEffects,
-} from "./effects.js?v=pong-2";
+} from "./effects.js?v=pong-3";
 import {
     initAudio,
     unlockAudio,
@@ -30,13 +30,12 @@ import {
     playBotHit,
     playPlayerHit,
     playMiss,
-} from "./audio.js?v=pong-2";
-import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-2";
+} from "./audio.js?v=pong-3";
+import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-3";
 
 const stage = document.querySelector(".game-stage");
 const canvas = document.getElementById("myCanvas");
 const ctx = canvas.getContext("2d");
-const pauseBtn = document.getElementById("pause-btn");
 const replayBtn = document.getElementById("replay-btn");
 const soundBtn = document.getElementById("sound-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
@@ -55,7 +54,6 @@ const state = {
     bestAtRoundStart: initialBestTimeMs,
     isNewBest: false,
     gameState: "start",
-    pausedFromState: "playing",
 };
 
 const effects = createEffectsState();
@@ -64,7 +62,6 @@ let lastTime = 0;
 let accumulator = 0;
 let activePointerId = null;
 let pointerDown = null;
-let lastFullscreenExitTime = 0;
 
 function isFullscreenSupported() {
     return Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
@@ -184,23 +181,7 @@ function clearPointerState(releaseCapture = false) {
 }
 
 function syncControlsUI() {
-    const gs = state.gameState;
-
-    if (gs === "playing" || gs === "serving") {
-        pauseBtn.disabled = false;
-        pauseBtn.textContent = "Pause";
-        pauseBtn.setAttribute("aria-label", "Pause game (P)");
-    } else if (gs === "paused") {
-        pauseBtn.disabled = false;
-        pauseBtn.textContent = "Resume";
-        pauseBtn.setAttribute("aria-label", "Resume game (P)");
-    } else {
-        pauseBtn.disabled = true;
-        pauseBtn.textContent = "Pause";
-        pauseBtn.setAttribute("aria-label", "Pause game (P)");
-    }
-
-    replayBtn.disabled = gs === "start";
+    replayBtn.disabled = state.gameState === "start";
     syncSoundUI();
     syncFullscreenUI();
 }
@@ -242,41 +223,10 @@ function launchBall() {
     setGameState("playing");
 }
 
-function pauseGame() {
-    if (state.gameState !== "playing" && state.gameState !== "serving") {
-        return;
-    }
-    state.pausedFromState = state.gameState;
-    clearPressedKeys();
-    clearPointerState(true);
-    accumulator = 0;
-    lastTime = 0;
-    setGameState("paused");
-}
-
-function resumeGame() {
-    if (state.gameState !== "paused") {
-        return;
-    }
-    accumulator = 0;
-    lastTime = 0;
-    setGameState(state.pausedFromState);
-}
-
-function togglePause() {
-    if (state.gameState === "playing" || state.gameState === "serving") {
-        pauseGame();
-    } else if (state.gameState === "paused") {
-        resumeGame();
-    }
-}
-
 function handleTapAction() {
     const gs = state.gameState;
     if (gs === "start" || gs === "serving") {
         launchBall();
-    } else if (gs === "paused") {
-        resumeGame();
     } else if (gs === "gameover") {
         resetGame("serving");
     }
@@ -447,26 +397,10 @@ function keyDownHandler(e) {
         if (gs === "start" || gs === "serving") {
             e.preventDefault();
             launchBall();
-        } else if (gs === "paused") {
-            e.preventDefault();
-            resumeGame();
         } else if (gs === "gameover") {
             e.preventDefault();
             resetGame("serving");
         }
-        return;
-    }
-
-    if (key === "p" || key === "P") {
-        togglePause();
-        return;
-    }
-
-    if (key === "Escape") {
-        if (performance.now() - lastFullscreenExitTime < 250) {
-            return;
-        }
-        togglePause();
         return;
     }
 
@@ -490,11 +424,7 @@ function keyDownHandler(e) {
 function handleVisibilityChange() {
     clearPressedKeys();
     clearPointerState(true);
-    if (document.hidden) {
-        if (state.gameState === "playing") {
-            pauseGame();
-        }
-    } else {
+    if (!document.hidden) {
         lastTime = 0;
         accumulator = 0;
     }
@@ -503,15 +433,11 @@ function handleVisibilityChange() {
 function handleWindowBlur() {
     clearPressedKeys();
     clearPointerState(true);
-    if (state.gameState === "playing") {
-        pauseGame();
-    }
+    lastTime = 0;
+    accumulator = 0;
 }
 
 function handleFullscreenChange() {
-    if (!getFullscreenElement()) {
-        lastFullscreenExitTime = performance.now();
-    }
     syncFullscreenUI();
     fitCanvasToStage();
 }
@@ -519,12 +445,6 @@ function handleFullscreenChange() {
 function handleResize() {
     fitCanvasToStage();
 }
-
-pauseBtn.addEventListener("click", (e) => {
-    unlockAudio();
-    togglePause();
-    e.currentTarget.blur();
-});
 
 replayBtn.addEventListener("click", (e) => {
     unlockAudio();
