@@ -1,4 +1,4 @@
-import { HIGH_SCORE_KEY, MUTED_KEY } from "./config.js?v=step5-1";
+import { HIGH_SCORE_KEY, MUTED_KEY } from "./config.js?v=pong-1";
 
 export function loadHighScore() {
     try {

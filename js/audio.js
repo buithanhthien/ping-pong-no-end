@@ -1,5 +1,3 @@
-const PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
-
 let audioCtx = null;
 let muted = false;
 
@@ -39,7 +37,7 @@ function playTone(startFreq, endFreq, durationSec, volume, type = "triangle", de
             osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + durationSec);
         }
 
-        const attack = Math.min(0.008, durationSec * 0.25);
+        const attack = Math.min(0.006, durationSec * 0.25);
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.linearRampToValueAtTime(volume, now + attack);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
@@ -89,34 +87,18 @@ export function toggleMute() {
 }
 
 export function playWall() {
-    playTone(330, 290, 0.055, 0.06, "sine");
+    playTone(340, 280, 0.045, 0.055, "sine");
 }
 
-export function playPaddle(hitRatio = 0) {
-    const base = 210 + Math.min(1, Math.abs(hitRatio)) * 60;
-    playTone(base, base * 1.12, 0.07, 0.09, "triangle");
+export function playBotHit() {
+    playTone(460, 500, 0.055, 0.065, "triangle");
 }
 
-export function playBrick(combo = 0) {
-    const idx = Math.min(Math.max(0, combo), PENTATONIC_HZ.length - 1);
-    const freq = PENTATONIC_HZ[idx];
-    playTone(freq, freq * 1.04, 0.085, 0.095, "triangle");
+export function playPlayerHit(hitRatio = 0) {
+    const base = 220 + Math.min(1, Math.abs(hitRatio)) * 65;
+    playTone(base, base * 1.12, 0.065, 0.095, "triangle");
 }
 
-export function playLoseLife() {
-    playTone(300, 130, 0.22, 0.11, "sawtooth");
-}
-
-export function playGameOver() {
-    const notes = [330, 261.63, 196];
-    notes.forEach((freq, i) => {
-        playTone(freq, freq * 0.94, 0.16, 0.1, "triangle", i * 0.12);
-    });
-}
-
-export function playWin() {
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, i) => {
-        playTone(freq, freq, 0.15, 0.095, "triangle", i * 0.095);
-    });
+export function playMiss() {
+    playTone(280, 125, 0.22, 0.1, "sawtooth");
 }

@@ -12,9 +12,8 @@ body {
     height: 100dvh;
     margin: 0;
     overflow: hidden;
-    background: #090e1a;
-    background-image: radial-gradient(circle at 50% 42%, #13203d 0%, #090e1a 68%);
-    color: #e2e8f0;
+    background: #e5e7eb;
+    color: #0f172a;
     font-family: system-ui, -apple-system, sans-serif;
 }
 
@@ -44,7 +43,7 @@ body {
 }
 
 canvas {
-    background: #0f172a;
+    background: #f8fafc;
     display: block;
     touch-action: none;
     -webkit-touch-callout: none;
@@ -68,10 +67,10 @@ canvas {
     max-width: 120px;
     min-height: 44px;
     padding: 0 8px;
-    border: 1px solid #334155;
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
-    background: #111c33;
-    color: #e2e8f0;
+    background: #ffffff;
+    color: #0f172a;
     font: bold 13px system-ui, -apple-system, sans-serif;
     white-space: nowrap;
     cursor: pointer;
@@ -86,23 +85,23 @@ canvas {
 }
 
 .game-controls button:hover:not(:disabled) {
-    background: #172747;
-    border-color: #38bdf8;
-    color: #e0f2fe;
+    background: #f1f5f9;
+    border-color: #334155;
+    color: #0f172a;
 }
 
 .game-controls button:active:not(:disabled) {
-    background: #38bdf8;
-    border-color: #38bdf8;
-    color: #082f49;
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #f8fafc;
 }
 
 .game-controls button:focus-visible {
-    outline: 2px solid #38bdf8;
+    outline: 2px solid #0f172a;
     outline-offset: 2px;
 }
 
 .game-controls button:disabled {
-    opacity: 0.4;
+    opacity: 0.42;
     cursor: not-allowed;
 }

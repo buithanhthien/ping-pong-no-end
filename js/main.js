@@ -2,39 +2,36 @@ import {
     GAME_WIDTH,
     GAME_HEIGHT,
     BALL_RADIUS,
-    PADDLE_WIDTH,
-    PADDLE_TOP_Y,
     INITIAL_DX,
     INITIAL_DY,
-    INITIAL_LIVES,
+    PADDLE_WIDTH,
+    BOT_PADDLE_WIDTH,
+    PLAYER_PADDLE_TOP_Y,
     FIXED_STEP,
     MAX_DELTA,
     TAP_MAX_DIST,
     TAP_MAX_TIME,
-} from "./config.js?v=step5-1";
-import { loadHighScore, saveHighScore, loadMuted, saveMuted } from "./storage.js?v=step5-1";
-import { createBricks, updatePaddleByKeys, updatePlayingStep } from "./physics.js?v=step5-1";
+} from "./config.js?v=pong-1";
+import { loadHighScore, saveHighScore, loadMuted, saveMuted } from "./storage.js?v=pong-1";
+import { updatePlayerPaddleByKeys, updatePlayingStep } from "./physics.js?v=pong-1";
 import {
     createEffectsState,
     clearEffects,
     spawnWallFlash,
-    spawnPaddleFlash,
-    spawnBrickEffects,
+    spawnPaddleImpact,
     updateEffects,
-} from "./effects.js?v=step5-1";
+} from "./effects.js?v=pong-1";
 import {
     initAudio,
     unlockAudio,
     isMuted,
     toggleMute,
     playWall,
-    playPaddle,
-    playBrick,
-    playLoseLife,
-    playGameOver,
-    playWin,
-} from "./audio.js?v=step5-1";
-import { syncCanvasResolution, renderFrame } from "./renderer.js?v=step5-1";
+    playBotHit,
+    playPlayerHit,
+    playMiss,
+} from "./audio.js?v=pong-1";
+import { syncCanvasResolution, renderFrame } from "./renderer.js?v=pong-1";
 
 const stage = document.querySelector(".game-stage");
 const canvas = document.getElementById("myCanvas");
@@ -49,12 +46,11 @@ initAudio(loadMuted());
 
 const state = {
     ball: { x: 0, y: 0, dx: INITIAL_DX, dy: INITIAL_DY },
-    paddleX: (GAME_WIDTH - PADDLE_WIDTH) / 2,
+    playerX: (GAME_WIDTH - PADDLE_WIDTH) / 2,
+    botX: (GAME_WIDTH - BOT_PADDLE_WIDTH) / 2,
     leftPressed: false,
     rightPressed: false,
-    bricks: [],
-    score: 0,
-    lives: INITIAL_LIVES,
+    rally: 0,
     highScore: initialHighScore,
     bestAtRoundStart: initialHighScore,
     isNewBest: false,
@@ -63,7 +59,6 @@ const state = {
 };
 
 const effects = createEffectsState();
-let brickCombo = 0;
 let lastTime = 0;
 let accumulator = 0;
 let activePointerId = null;
@@ -150,11 +145,11 @@ function fitCanvasToStage() {
 }
 
 function updateHighScore() {
-    if (state.score > state.highScore) {
-        state.highScore = state.score;
+    if (state.rally > state.highScore) {
+        state.highScore = state.rally;
         saveHighScore(state.highScore);
     }
-    if (state.score > state.bestAtRoundStart && state.score > 0) {
+    if (state.rally > state.bestAtRoundStart && state.rally > 0) {
         state.isNewBest = true;
     }
 }
@@ -206,25 +201,23 @@ function setGameState(nextState) {
     syncControlsUI();
 }
 
-function placeBallOnPaddle() {
-    state.ball.x = state.paddleX + PADDLE_WIDTH / 2;
-    state.ball.y = PADDLE_TOP_Y - BALL_RADIUS;
+function placeBallOnPlayerPaddle() {
+    state.ball.x = state.playerX + PADDLE_WIDTH / 2;
+    state.ball.y = PLAYER_PADDLE_TOP_Y - BALL_RADIUS;
     state.ball.dx = INITIAL_DX;
     state.ball.dy = INITIAL_DY;
 }
 
 function resetGame(nextState = "serving") {
-    state.score = 0;
-    state.lives = INITIAL_LIVES;
+    state.rally = 0;
     state.isNewBest = false;
     state.bestAtRoundStart = state.highScore;
-    state.bricks = createBricks();
-    state.paddleX = (GAME_WIDTH - PADDLE_WIDTH) / 2;
-    brickCombo = 0;
+    state.playerX = (GAME_WIDTH - PADDLE_WIDTH) / 2;
+    state.botX = (GAME_WIDTH - BOT_PADDLE_WIDTH) / 2;
     clearEffects(effects);
     clearPressedKeys();
     clearPointerState(true);
-    placeBallOnPaddle();
+    placeBallOnPlayerPaddle();
     accumulator = 0;
     lastTime = 0;
     setGameState(nextState);
@@ -273,7 +266,7 @@ function handleTapAction() {
         launchBall();
     } else if (gs === "paused") {
         resumeGame();
-    } else if (gs === "win" || gs === "gameover") {
+    } else if (gs === "gameover") {
         resetGame("serving");
     }
 }
@@ -291,10 +284,10 @@ function movePaddleToClientX(clientX) {
     if (logicalX === null) {
         return;
     }
-    state.paddleX = Math.max(0, Math.min(GAME_WIDTH - PADDLE_WIDTH, logicalX - PADDLE_WIDTH / 2));
+    state.playerX = Math.max(0, Math.min(GAME_WIDTH - PADDLE_WIDTH, logicalX - PADDLE_WIDTH / 2));
     if (state.gameState === "serving") {
-        state.ball.x = state.paddleX + PADDLE_WIDTH / 2;
-        state.ball.y = PADDLE_TOP_Y - BALL_RADIUS;
+        state.ball.x = state.playerX + PADDLE_WIDTH / 2;
+        state.ball.y = PLAYER_PADDLE_TOP_Y - BALL_RADIUS;
     }
 }
 
@@ -446,7 +439,7 @@ function keyDownHandler(e) {
         } else if (gs === "paused") {
             e.preventDefault();
             resumeGame();
-        } else if (gs === "win" || gs === "gameover") {
+        } else if (gs === "gameover") {
             e.preventDefault();
             resetGame("serving");
         }
@@ -564,46 +557,28 @@ function processEvents(events) {
         if (ev.type === "wall") {
             spawnWallFlash(effects, ev.x, ev.y);
             playWall();
-        } else if (ev.type === "paddle") {
-            brickCombo = 0;
-            spawnPaddleFlash(effects, ev.x, ev.y, state.paddleX);
-            playPaddle(ev.hitRatio);
-        } else if (ev.type === "brick") {
-            spawnBrickEffects(effects, ev.brickX, ev.brickY, ev.row);
-            playBrick(brickCombo);
-            brickCombo++;
+        } else if (ev.type === "bot_hit") {
+            spawnPaddleImpact(effects, ev.x, ev.y, state.botX, false);
+            playBotHit();
+        } else if (ev.type === "player_hit") {
+            spawnPaddleImpact(effects, ev.x, ev.y, state.playerX, true);
+            playPlayerHit(ev.hitRatio);
             updateHighScore();
-        } else if (ev.type === "win") {
-            brickCombo = 0;
+        } else if (ev.type === "miss") {
             updateHighScore();
             clearPressedKeys();
             clearPointerState(true);
-            playWin();
-            setGameState("win");
-        } else if (ev.type === "gameover") {
-            brickCombo = 0;
-            updateHighScore();
-            clearPressedKeys();
-            clearPointerState(true);
-            playGameOver();
+            playMiss();
             setGameState("gameover");
-        } else if (ev.type === "life_lost") {
-            brickCombo = 0;
-            clearPressedKeys();
-            clearPointerState(true);
-            playLoseLife();
-            state.paddleX = (GAME_WIDTH - PADDLE_WIDTH) / 2;
-            placeBallOnPaddle();
-            setGameState("serving");
         }
     }
 }
 
 function update() {
     if (state.gameState === "serving") {
-        updatePaddleByKeys(state);
-        state.ball.x = state.paddleX + PADDLE_WIDTH / 2;
-        state.ball.y = PADDLE_TOP_Y - BALL_RADIUS;
+        updatePlayerPaddleByKeys(state);
+        state.ball.x = state.playerX + PADDLE_WIDTH / 2;
+        state.ball.y = PLAYER_PADDLE_TOP_Y - BALL_RADIUS;
         return;
     }
 
@@ -641,7 +616,7 @@ function gameLoop(timestamp) {
         accumulator = 0;
     }
 
-    if (state.gameState === "playing" || state.gameState === "win" || state.gameState === "gameover") {
+    if (state.gameState === "playing" || state.gameState === "gameover") {
         updateEffects(effects, deltaTime / 1000);
     }
 

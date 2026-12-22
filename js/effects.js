@@ -1,13 +1,12 @@
 import {
-    BRICK_WIDTH,
-    BRICK_HEIGHT,
     PADDLE_WIDTH,
-    PADDLE_TOP_Y,
+    BOT_PADDLE_WIDTH,
+    PLAYER_PADDLE_TOP_Y,
+    BOT_PADDLE_BOTTOM_Y,
     COLORS,
-} from "./config.js?v=step5-1";
+} from "./config.js?v=pong-1";
 
-const MAX_PARTICLES = 180;
-const PARTICLE_GRAVITY = 220;
+const MAX_PARTICLES = 100;
 
 export function createEffectsState() {
     return {
@@ -26,71 +25,61 @@ export function spawnWallFlash(fx, x, y) {
         kind: "ring",
         x,
         y,
-        color: COLORS.wallGlow,
-        startRadius: 4,
-        endRadius: 15,
+        color: COLORS.fxRing,
+        startRadius: 3,
+        endRadius: 13,
         age: 0,
         duration: 0.12,
     });
 }
 
-export function spawnPaddleFlash(fx, x, y, paddleX) {
+export function spawnPaddleImpact(fx, x, y, paddleX, isPlayer) {
+    const paddleWidth = isPlayer ? PADDLE_WIDTH : BOT_PADDLE_WIDTH;
+    const stripY = isPlayer ? PLAYER_PADDLE_TOP_Y : BOT_PADDLE_BOTTOM_Y;
+    const baseDir = isPlayer ? -Math.PI / 2 : Math.PI / 2;
+
     fx.flashes.push({
-        kind: "paddle",
+        kind: "strip",
         x: paddleX,
-        y: PADDLE_TOP_Y,
-        width: PADDLE_WIDTH,
-        color: COLORS.paddleHighlight,
-        age: 0,
-        duration: 0.15,
-    });
-    fx.flashes.push({
-        kind: "ring",
-        x,
-        y,
-        color: COLORS.paddleHighlight,
-        startRadius: 4,
-        endRadius: 18,
-        age: 0,
-        duration: 0.15,
-    });
-}
-
-export function spawnBrickEffects(fx, brickX, brickY, row) {
-    const palette = COLORS.brickRows[row % COLORS.brickRows.length];
-    const count = 12;
-
-    fx.flashes.push({
-        kind: "brick",
-        x: brickX,
-        y: brickY,
-        width: BRICK_WIDTH,
-        height: BRICK_HEIGHT,
-        color: palette.highlight,
+        y: stripY,
+        width: paddleWidth,
+        color: isPlayer ? COLORS.playerPaddle : COLORS.fxRing,
         age: 0,
         duration: 0.14,
     });
 
+    fx.flashes.push({
+        kind: "ring",
+        x,
+        y,
+        color: COLORS.fxRing,
+        startRadius: 4,
+        endRadius: 17,
+        age: 0,
+        duration: 0.14,
+    });
+
+    const count = 7;
     for (let i = 0; i < count; i++) {
         if (fx.particles.length >= MAX_PARTICLES) {
             fx.particles.shift();
         }
 
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-        const speed = 42 + Math.random() * 88;
-        const size = 2.5 + Math.random() * 3;
-        const duration = 0.32 + Math.random() * 0.23;
+        const spread = (Math.random() - 0.5) * 1.9;
+        const angle = baseDir + spread;
+        const speed = 36 + Math.random() * 68;
+        const size = 2 + Math.random() * 2;
+        const duration = 0.24 + Math.random() * 0.18;
 
         fx.particles.push({
-            x: brickX + Math.random() * BRICK_WIDTH,
-            y: brickY + Math.random() * BRICK_HEIGHT,
+            x,
+            y,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 25,
+            vy: Math.sin(angle) * speed,
             size,
-            color: i % 3 === 0 ? palette.highlight : palette.base,
+            color: i % 2 === 0 ? COLORS.fxParticleDark : COLORS.fxParticleSoft,
             age: 0,
             duration,
-            round: i % 2 === 0,
         });
     }
 }
@@ -107,9 +96,10 @@ export function updateEffects(fx, dtSeconds) {
             fx.particles.splice(i, 1);
             continue;
         }
-        p.vy += PARTICLE_GRAVITY * dtSeconds;
         p.x += p.vx * dtSeconds;
         p.y += p.vy * dtSeconds;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
     }
 
     for (let i = fx.flashes.length - 1; i >= 0; i--) {
@@ -135,45 +125,34 @@ export function drawEffects(ctx, fx) {
 
         if (f.kind === "ring") {
             const radius = f.startRadius + (f.endRadius - f.startRadius) * t;
-            ctx.globalAlpha = alpha * 0.8;
+            ctx.globalAlpha = alpha * 0.42;
             ctx.strokeStyle = f.color;
-            ctx.lineWidth = 2 * (1 - t * 0.5);
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);
             ctx.stroke();
-        } else if (f.kind === "paddle") {
-            ctx.globalAlpha = alpha * 0.9;
+        } else if (f.kind === "strip") {
+            ctx.globalAlpha = alpha * 0.45;
             ctx.strokeStyle = f.color;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2.5;
             ctx.lineCap = "round";
             ctx.beginPath();
-            ctx.moveTo(f.x + 4, f.y + 1);
-            ctx.lineTo(f.x + f.width - 4, f.y + 1);
+            ctx.moveTo(f.x + 5, f.y);
+            ctx.lineTo(f.x + f.width - 5, f.y);
             ctx.stroke();
-        } else if (f.kind === "brick") {
-            ctx.globalAlpha = alpha * 0.85;
-            ctx.strokeStyle = f.color;
-            ctx.lineWidth = 2;
-            ctx.strokeRect(f.x + 1, f.y + 1, f.width - 2, f.height - 2);
         }
     }
 
     for (let i = 0; i < fx.particles.length; i++) {
         const p = fx.particles[i];
         const t = Math.min(1, p.age / p.duration);
-        const scale = 1 - t * 0.65;
-        const size = p.size * scale;
+        const size = p.size * (1 - t * 0.55);
 
-        ctx.globalAlpha = (1 - t) * 0.95;
+        ctx.globalAlpha = (1 - t) * 0.55;
         ctx.fillStyle = p.color;
-
-        if (p.round) {
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, size * 0.5, 0, Math.PI * 2);
-            ctx.fill();
-        } else {
-            ctx.fillRect(p.x - size * 0.5, p.y - size * 0.5, size, size);
-        }
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, size * 0.5, 0, Math.PI * 2);
+        ctx.fill();
     }
 
     ctx.restore();
